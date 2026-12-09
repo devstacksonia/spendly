@@ -91,3 +91,20 @@ def seed_db(db_path=None):
         conn.commit()
     finally:
         conn.close()
+
+
+def create_user(name, email, password, db_path=None):
+    """Insert a new user with a hashed password and return the new user id.
+
+    Raises sqlite3.IntegrityError if the email is already registered.
+    """
+    conn = get_db(db_path)
+    try:
+        cursor = conn.execute(
+            "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
+            (name, email, generate_password_hash(password)),
+        )
+        conn.commit()
+        return cursor.lastrowid
+    finally:
+        conn.close()

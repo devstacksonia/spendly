@@ -1,8 +1,19 @@
-from flask import Flask, render_template
+import sqlite3
 
-from database.db import get_db, init_db, seed_db
+from flask import (
+    Flask,
+    flash,
+    redirect,
+    render_template,
+    request,
+    url_for,
+)
+
+from database.db import create_user, get_db, init_db, seed_db
 
 app = Flask(__name__)
+# Dev-only secret for flash(). Replace with an environment variable before deploying.
+app.secret_key = "dev-only-secret-change-me"
 
 
 # ------------------------------------------------------------------ #
@@ -14,9 +25,38 @@ def landing():
     return render_template("landing.html")
 
 
-@app.route("/register")
+def _validate_registration(name, email, password, confirm_password):
+    """Return an error message for invalid registration input, or None if valid."""
+    if not all([name, email, password, confirm_password]):
+        return "All fields are required."
+    if password != confirm_password:
+        return "Passwords do not match."
+    return None
+
+
+@app.route("/register", methods=["GET", "POST"])
 def register():
-    return render_template("register.html")
+    if request.method == "GET":
+        return render_template("register.html")
+
+    name = request.form.get("name", "").strip()
+    email = request.form.get("email", "").strip().lower()
+    password = request.form.get("password", "")
+    confirm_password = request.form.get("confirm_password", "")
+
+    error = _validate_registration(name, email, password, confirm_password)
+    if error:
+        flash(error, "error")
+        return render_template("register.html", name=name, email=email)
+
+    try:
+        create_user(name, email, password)
+    except sqlite3.IntegrityError:
+        flash("Email already registered.", "error")
+        return render_template("register.html", name=name, email=email)
+
+    flash("Account created. Please sign in.", "success")
+    return redirect(url_for("login"))
 
 
 @app.route("/login")
