@@ -93,6 +93,18 @@ def seed_db(db_path=None):
         conn.close()
 
 
+def get_user_by_email(email, db_path=None):
+    """Return the user row matching email, or None if no user is registered with it."""
+    conn = get_db(db_path)
+    try:
+        return conn.execute(
+            "SELECT id, name, email, password_hash FROM users WHERE email = ?",
+            (email,),
+        ).fetchone()
+    finally:
+        conn.close()
+
+
 def create_user(name, email, password, db_path=None):
     """Insert a new user with a hashed password and return the new user id.
 
