@@ -5,7 +5,7 @@ from datetime import date
 import pytest
 from werkzeug.security import check_password_hash
 
-from database.db import get_db, init_db, seed_db
+from database.db import create_user, get_db, init_db, seed_db
 
 
 def _insert_user(conn, email="a@example.com"):
@@ -169,3 +169,26 @@ def test_seed_idempotent(db_path):
         conn.close()
     assert users == 1
     assert expenses == 8
+
+
+def test_create_user_returns_id_and_stores_hash(db_path):
+    user_id = create_user("Asha", "asha@example.com", "secret123", db_path)
+    assert isinstance(user_id, int)
+
+    conn = get_db(db_path)
+    try:
+        row = conn.execute(
+            "SELECT name, email, password_hash FROM users WHERE id = ?", (user_id,)
+        ).fetchone()
+    finally:
+        conn.close()
+    assert row["name"] == "Asha"
+    assert row["email"] == "asha@example.com"
+    assert row["password_hash"] != "secret123"
+    assert check_password_hash(row["password_hash"], "secret123")
+
+
+def test_create_user_duplicate_email_raises(db_path):
+    create_user("First", "dup@example.com", "pw12345678", db_path)
+    with pytest.raises(sqlite3.IntegrityError):
+        create_user("Second", "dup@example.com", "pw12345678", db_path)
