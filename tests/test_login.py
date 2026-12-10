@@ -29,13 +29,13 @@ def test_get_login_renders_form(client):
 def test_login_success_sets_session_and_redirects(client, user_id):
     resp = _login(client, EMAIL, PASSWORD)
     assert resp.status_code == 302
-    assert resp.headers["Location"].endswith("/")
+    assert resp.headers["Location"].endswith("/profile")
     with client.session_transaction() as sess:
         assert sess["user_id"] == user_id
         assert isinstance(sess["user_id"], int)
 
 
-def test_login_success_landing_page_renders(client, user_id):
+def test_login_success_dashboard_page_renders(client, user_id):
     # Regression: base.html must render for a logged-in user without a BuildError.
     resp = _login(client, EMAIL, PASSWORD)
     resp = client.get(resp.headers["Location"])
@@ -94,12 +94,15 @@ def test_login_clears_stale_session_data(client, user_id):
         assert sess["user_id"] == user_id
 
 
-@pytest.mark.parametrize("path", ["/login", "/register"])
-def test_logged_in_user_redirected_from_auth_pages(client, user_id, path):
+@pytest.mark.parametrize(
+    "path, destination",
+    [("/login", "/profile"), ("/register", "/")],
+)
+def test_logged_in_user_redirected_from_auth_pages(client, user_id, path, destination):
     _login(client, EMAIL, PASSWORD)
     resp = client.get(path)
     assert resp.status_code == 302
-    assert resp.headers["Location"].endswith("/")
+    assert resp.headers["Location"].endswith(destination)
 
 
 def test_logged_in_user_cannot_post_register(client, user_id, db_path):
