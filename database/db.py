@@ -105,6 +105,107 @@ def get_user_by_email(email, db_path=None):
         conn.close()
 
 
+def get_user_by_id(user_id, db_path=None):
+    """Return the user row (id, name, email, created_at) for user_id, or None."""
+    conn = get_db(db_path)
+    try:
+        return conn.execute(
+            "SELECT id, name, email, created_at FROM users WHERE id = ?",
+            (user_id,),
+        ).fetchone()
+    finally:
+        conn.close()
+
+
+def get_summary_stats(user_id, date_from=None, date_to=None, db_path=None):
+    """Return total spent, expense count and top category for a user.
+
+    date_from / date_to are optional ISO dates (YYYY-MM-DD), inclusive.
+    """
+    conn = get_db(db_path)
+    try:
+        totals = conn.execute(
+            """
+            SELECT COALESCE(SUM(amount), 0) AS total, COUNT(*) AS count
+            FROM expenses
+            WHERE user_id = ?
+              AND (? IS NULL OR date >= ?)
+              AND (? IS NULL OR date <= ?)
+            """,
+            (user_id, date_from, date_from, date_to, date_to),
+        ).fetchone()
+        top = conn.execute(
+            """
+            SELECT category
+            FROM expenses
+            WHERE user_id = ?
+              AND (? IS NULL OR date >= ?)
+              AND (? IS NULL OR date <= ?)
+            GROUP BY category
+            ORDER BY SUM(amount) DESC
+            LIMIT 1
+            """,
+            (user_id, date_from, date_from, date_to, date_to),
+        ).fetchone()
+        return {
+            "total": totals["total"],
+            "count": totals["count"],
+            "top_category": top["category"] if top else None,
+        }
+    finally:
+        conn.close()
+
+
+def get_recent_transactions(user_id, date_from=None, date_to=None, limit=10, db_path=None):
+    """Return the most recent expenses for a user, newest first."""
+    conn = get_db(db_path)
+    try:
+        return conn.execute(
+            """
+            SELECT id, amount, category, date, description
+            FROM expenses
+            WHERE user_id = ?
+              AND (? IS NULL OR date >= ?)
+              AND (? IS NULL OR date <= ?)
+            ORDER BY date DESC, id DESC
+            LIMIT ?
+            """,
+            (user_id, date_from, date_from, date_to, date_to, limit),
+        ).fetchall()
+    finally:
+        conn.close()
+
+
+def get_category_breakdown(user_id, date_from=None, date_to=None, db_path=None):
+    """Return per-category totals (largest first) with each category's percent share."""
+    conn = get_db(db_path)
+    try:
+        rows = conn.execute(
+            """
+            SELECT category, SUM(amount) AS total
+            FROM expenses
+            WHERE user_id = ?
+              AND (? IS NULL OR date >= ?)
+              AND (? IS NULL OR date <= ?)
+            GROUP BY category
+            ORDER BY total DESC
+            """,
+            (user_id, date_from, date_from, date_to, date_to),
+        ).fetchall()
+    finally:
+        conn.close()
+
+    grand_total = sum(row["total"] for row in rows)
+    return [
+        {
+            "category": row["category"],
+            "total": row["total"],
+            "percent": round(row["total"] / grand_total * 100) if grand_total else 0,
+        }
+        for row in rows
+    ]
+
+
 def create_user(name, email, password, db_path=None):
     """Insert a new user with a hashed password and return the new user id.
 

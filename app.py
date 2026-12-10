@@ -1,7 +1,9 @@
 import sqlite3
+from datetime import date
 
 from flask import (
     Flask,
+    abort,
     flash,
     redirect,
     render_template,
@@ -11,7 +13,17 @@ from flask import (
 )
 from werkzeug.security import check_password_hash
 
-from database.db import create_user, get_db, get_user_by_email, init_db, seed_db
+from database.db import (
+    create_user,
+    get_category_breakdown,
+    get_db,
+    get_recent_transactions,
+    get_summary_stats,
+    get_user_by_email,
+    get_user_by_id,
+    init_db,
+    seed_db,
+)
 
 app = Flask(__name__)
 # Dev-only secret for flash(). Replace with an environment variable before deploying.
@@ -67,7 +79,7 @@ def register():
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if session.get("user_id"):
-        return redirect(url_for("landing"))
+        return redirect(url_for("profile"))
 
     if request.method == "GET":
         return render_template("login.html")
@@ -86,7 +98,7 @@ def login():
 
     session.clear()
     session["user_id"] = user["id"]
-    return redirect(url_for("landing"))
+    return redirect(url_for("profile"))
 
 
 # ------------------------------------------------------------------ #
@@ -99,9 +111,41 @@ def logout():
     return redirect(url_for("landing"))
 
 
+def _parse_date(value):
+    """Return value as an ISO date string if it is a valid date, else None."""
+    if not value:
+        return None
+    try:
+        return date.fromisoformat(value).isoformat()
+    except ValueError:
+        return None
+
+
 @app.route("/profile")
 def profile():
-    return "Profile page — coming in Step 4"
+    user_id = session.get("user_id")
+    if user_id is None:
+        return redirect(url_for("login"))
+
+    user = get_user_by_id(user_id)
+    if user is None:
+        abort(404)
+
+    date_from = _parse_date(request.args.get("date_from"))
+    date_to = _parse_date(request.args.get("date_to"))
+    if date_from and date_to and date_from > date_to:
+        flash("Start date must be before end date.", "error")
+        date_from = date_to = None
+
+    return render_template(
+        "profile.html",
+        user=user,
+        stats=get_summary_stats(user_id, date_from, date_to),
+        expenses=get_recent_transactions(user_id, date_from, date_to),
+        categories=get_category_breakdown(user_id, date_from, date_to),
+        date_from=date_from,
+        date_to=date_to,
+    )
 
 
 @app.route("/terms")

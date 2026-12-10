@@ -102,6 +102,8 @@ a { color: inherit; text-decoration: none; }
 
 .nav-links a { color: var(--ink-muted); transition: color 0.2s; }
 .nav-links a:hover { color: var(--ink); }
+.nav-link-active { color: var(--accent) !important; font-weight: 500; }
+.nav-username { color: var(--ink) !important; font-weight: 600; }
 
 .nav-cta {
     background: var(--ink) !important;
@@ -118,6 +120,29 @@ a { color: inherit; text-decoration: none; }
 /* ------------------------------------------------------------------ */
 
 .main-content { min-height: calc(100vh - 60px - 100px); }
+
+.flash-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem 1.5rem 0;
+}
+
+.flash {
+    width: 100%;
+    max-width: 440px;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-align: center;
+}
+
+.flash-error   { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.flash-success { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+.flash-warning { background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+.flash-info    { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
 
 /* ------------------------------------------------------------------ */
 /* Hero                                                                */
@@ -295,6 +320,25 @@ a { color: inherit; text-decoration: none; }
     color: var(--ink);
 }
 
+.btn-delete {
+    display: inline-block;
+    background: transparent;
+    color: var(--danger);
+    border: 1px solid var(--danger);
+    padding: 0.35rem 0.75rem;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-body);
+    font-size: 0.85rem;
+    font-weight: 500;
+    cursor: pointer;
+    margin-left: 0.5rem;
+    transition: background 0.2s;
+}
+
+.btn-delete:hover {
+    background: var(--danger-light);
+}
+
 /* ------------------------------------------------------------------ */
 /* Features section                                                    */
 /* ------------------------------------------------------------------ */
@@ -420,27 +464,6 @@ a { color: inherit; text-decoration: none; }
     margin-bottom: 1.25rem;
 }
 
-/* Flash messages rendered by base.html */
-.flash {
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    padding: 0.75rem 1rem;
-    font-size: 0.875rem;
-    margin-bottom: 1.25rem;
-}
-
-.flash-error {
-    background: var(--danger-light);
-    color: var(--danger);
-    border-color: var(--danger);
-}
-
-.flash-success {
-    background: var(--accent-light);
-    color: var(--accent);
-    border-color: var(--accent);
-}
-
 .form-group { margin-bottom: 1.25rem; }
 
 .form-group label {
@@ -527,6 +550,65 @@ a { color: inherit; text-decoration: none; }
     font-size: 0.8rem;
     color: var(--ink-faint);
 }
+
+/* ------------------------------------------------------------------ */
+/* Terms page                                                          */
+/* ------------------------------------------------------------------ */
+
+.terms-page {
+    padding: 4rem 2rem 6rem;
+}
+
+.terms-inner {
+    max-width: 720px;
+    margin: 0 auto;
+}
+
+.terms-inner h1 {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 4vw, 3rem);
+    color: var(--ink);
+    margin-bottom: 0.5rem;
+}
+
+.terms-updated {
+    font-size: 0.85rem;
+    color: var(--ink-faint);
+    margin-bottom: 3rem;
+}
+
+.terms-inner h2 {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+    color: var(--ink);
+    margin-top: 2.5rem;
+    margin-bottom: 0.75rem;
+}
+
+.terms-inner p {
+    font-size: 0.95rem;
+    color: var(--ink-muted);
+    line-height: 1.8;
+}
+
+/* ------------------------------------------------------------------ */
+/* ------------------------------------------------------------------ */
+/* Global flash messages                                               */
+/* ------------------------------------------------------------------ */
+
+.flash {
+    display: table;
+    margin: 1rem auto 0;
+    padding: 0.5rem 1.5rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.flash-error   { background: #fef0f0; color: #b94040; border: 1px solid #f5c6c6; }
+.flash-success { background: var(--accent-light); color: var(--accent); border: 1px solid #c3d9c9; }
+.flash-warning { background: #fdf3e3; color: #9a6400; border: 1px solid #f5dfa0; }
+.flash-info    { background: #e8ecf4; color: #3a5a8a; border: 1px solid #c5d0e8; }
 
 /* ------------------------------------------------------------------ */
 /* Responsive                                                          */

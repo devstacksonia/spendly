@@ -5,7 +5,16 @@ from datetime import date
 import pytest
 from werkzeug.security import check_password_hash
 
-from database.db import create_user, get_db, init_db, seed_db
+from database.db import (
+    create_user,
+    get_category_breakdown,
+    get_db,
+    get_recent_transactions,
+    get_summary_stats,
+    get_user_by_id,
+    init_db,
+    seed_db,
+)
 
 
 def _insert_user(conn, email="a@example.com"):
@@ -192,3 +201,71 @@ def test_create_user_duplicate_email_raises(db_path):
     create_user("First", "dup@example.com", "pw12345678", db_path)
     with pytest.raises(sqlite3.IntegrityError):
         create_user("Second", "dup@example.com", "pw12345678", db_path)
+
+
+def test_get_user_by_id_returns_user(db_path):
+    user_id = create_user("Jane Doe", "jane@example.com", "pw12345678", db_path)
+    row = get_user_by_id(user_id, db_path)
+    assert row is not None
+    assert row["id"] == user_id
+    assert row["name"] == "Jane Doe"
+    assert row["email"] == "jane@example.com"
+    assert row["created_at"]
+
+
+def test_get_user_by_id_excludes_password_hash(db_path):
+    user_id = create_user("Jane Doe", "jane@example.com", "pw12345678", db_path)
+    row = get_user_by_id(user_id, db_path)
+    assert "password_hash" not in row.keys()
+
+
+def test_get_user_by_id_missing_returns_none(db_path):
+    assert get_user_by_id(9999, db_path) is None
+
+
+def _expense(db_path, user_id, amount, category, day, description=None):
+    conn = get_db(db_path)
+    try:
+        conn.execute(
+            "INSERT INTO expenses (user_id, amount, category, date, description) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (user_id, amount, category, day, description),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def test_get_summary_stats_empty_user(db_path):
+    user_id = create_user("Empty", "empty@example.com", "pw12345678", db_path)
+    stats = get_summary_stats(user_id, db_path=db_path)
+    assert stats == {"total": 0, "count": 0, "top_category": None}
+
+
+def test_get_summary_stats_respects_date_range(db_path):
+    user_id = create_user("Stats", "stats@example.com", "pw12345678", db_path)
+    _expense(db_path, user_id, 100, "Food", "2026-12-01")
+    _expense(db_path, user_id, 300, "Bills", "2026-12-05")
+    stats = get_summary_stats(user_id, "2026-12-04", "2026-12-31", db_path)
+    assert stats["total"] == 300
+    assert stats["count"] == 1
+    assert stats["top_category"] == "Bills"
+
+
+def test_get_recent_transactions_newest_first_with_limit(db_path):
+    user_id = create_user("Recent", "recent@example.com", "pw12345678", db_path)
+    _expense(db_path, user_id, 1, "Food", "2026-12-01", "first")
+    _expense(db_path, user_id, 2, "Food", "2026-12-03", "second")
+    _expense(db_path, user_id, 3, "Food", "2026-12-02", "third")
+    rows = get_recent_transactions(user_id, limit=2, db_path=db_path)
+    assert [r["description"] for r in rows] == ["second", "third"]
+
+
+def test_get_category_breakdown_percentages(db_path):
+    user_id = create_user("Cats", "cats@example.com", "pw12345678", db_path)
+    _expense(db_path, user_id, 100, "Food", "2026-12-01")
+    _expense(db_path, user_id, 300, "Bills", "2026-12-05")
+    breakdown = get_category_breakdown(user_id, db_path=db_path)
+    assert breakdown[0]["category"] == "Bills"
+    assert breakdown[0]["percent"] == 75
+    assert breakdown[1]["percent"] == 25
