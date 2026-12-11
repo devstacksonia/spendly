@@ -67,7 +67,7 @@
                 {% for c in categories %}
                 <li class="profile-category">
                     <div class="profile-category-head">
-                        <span>{{ c.category }}</span>
+                        <span class="profile-category-name">{{ category_icon(c.category) }}<span>{{ c.category }}</span></span>
                         <span>₹{{ "{:,.2f}".format(c.total) }} · {{ c.percent }}%</span>
                     </div>
                     <progress class="profile-progress" value="{{ c.percent }}" max="100">{{ c.percent }}%</progress>
@@ -97,7 +97,7 @@
                         <tr>
                             <td>{{ e.date }}</td>
                             <td>{{ e.description or '—' }}</td>
-                            <td><span class="profile-badge">{{ e.category }}</span></td>
+                            <td><span class="profile-badge">{{ category_icon(e.category) }}{{ e.category }}</span></td>
                             <td class="profile-num">₹{{ "{:,.2f}".format(e.amount) }}</td>
                         </tr>
                         {% endfor %}
