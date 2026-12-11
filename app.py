@@ -1,3 +1,5 @@
+import os
+import secrets
 import sqlite3
 from datetime import date
 
@@ -11,6 +13,7 @@ from flask import (
     session,
     url_for,
 )
+from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.security import check_password_hash
 
 from database.db import (
@@ -23,11 +26,18 @@ from database.db import (
     get_user_by_id,
     init_db,
     seed_db,
+    update_profile_image,
 )
 
 app = Flask(__name__)
 # Dev-only secret for flash(). Replace with an environment variable before deploying.
 app.secret_key = "dev-only-secret-change-me"
+
+# Multipart overhead is allowed on top of the 2 MB image limit.
+MAX_AVATAR_BYTES = 2 * 1024 * 1024
+MAX_CONTENT_LENGTH = MAX_AVATAR_BYTES + 64 * 1024
+app.config["MAX_CONTENT_LENGTH"] = MAX_CONTENT_LENGTH
+UPLOAD_DIR = os.path.join(app.static_folder, "uploads")
 
 
 # ------------------------------------------------------------------ #
@@ -146,6 +156,79 @@ def profile():
         date_from=date_from,
         date_to=date_to,
     )
+
+
+def _detect_image_ext(data):
+    """Return the file extension for PNG/JPEG/WebP bytes (by magic number), else None."""
+    if data[:8] == b"\x89PNG\r\n\x1a\n":
+        return ".png"
+    if data[:3] == b"\xff\xd8\xff":
+        return ".jpg"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return ".webp"
+    return None
+
+
+def _save_avatar_file(user_id, data, ext):
+    """Write avatar bytes into UPLOAD_DIR under a generated name and return that name."""
+    os.makedirs(UPLOAD_DIR, exist_ok=True)
+    filename = f"{user_id}-{secrets.token_hex(16)}{ext}"
+    with open(os.path.join(UPLOAD_DIR, filename), "wb") as handle:
+        handle.write(data)
+    return filename
+
+
+def _delete_avatar_file(filename):
+    """Remove a previously saved avatar file if it still exists."""
+    path = os.path.join(UPLOAD_DIR, os.path.basename(filename))
+    if os.path.isfile(path):
+        os.remove(path)
+
+
+@app.route("/profile/picture", methods=["POST"])
+def upload_profile_picture():
+    user_id = session.get("user_id")
+    if user_id is None:
+        return redirect(url_for("login"))
+
+    upload = request.files.get("avatar")
+    data = upload.read(MAX_AVATAR_BYTES + 1) if upload else b""
+    if not data:
+        flash("Please choose an image to upload.", "error")
+        return redirect(url_for("profile"))
+    if len(data) > MAX_AVATAR_BYTES:
+        flash("Image must be 2 MB or smaller.", "error")
+        return redirect(url_for("profile"))
+
+    ext = _detect_image_ext(data)
+    if ext is None:
+        flash("Please upload a PNG, JPEG or WebP image.", "error")
+        return redirect(url_for("profile"))
+
+    user = get_user_by_id(user_id)
+    if user is None:
+        abort(404)
+
+    new_filename = _save_avatar_file(user_id, data, ext)
+    try:
+        update_profile_image(user_id, new_filename)
+    except Exception:
+        _delete_avatar_file(new_filename)
+        raise
+
+    if user["profile_image"]:
+        _delete_avatar_file(user["profile_image"])
+
+    flash("Profile picture updated.", "success")
+    return redirect(url_for("profile"))
+
+
+@app.errorhandler(RequestEntityTooLarge)
+def request_too_large(error):
+    if request.path == url_for("upload_profile_picture"):
+        flash("Image must be 2 MB or smaller.", "error")
+        return redirect(url_for("profile"))
+    return error
 
 
 @app.route("/terms")
