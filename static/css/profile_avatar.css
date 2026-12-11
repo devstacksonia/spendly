@@ -1,0 +1,158 @@
+/* ------------------------------------------------------------------ */
+/* Profile avatar — initials and uploaded picture                      */
+/* ------------------------------------------------------------------ */
+
+.profile-avatar {
+    flex-shrink: 0;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    background: var(--accent-light);
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: 1.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.profile-avatar--img {
+    overflow: hidden;
+    padding: 0;
+    background: var(--paper-warm);
+}
+
+.profile-avatar--img img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.profile-avatar-group {
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+}
+
+.avatar-form {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+
+.avatar-picker-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.avatar-change-btn,
+.avatar-fallback-submit {
+    cursor: pointer;
+    font-size: 0.8rem;
+    padding: 6px 12px;
+}
+
+.avatar-picker-input:focus-visible + .avatar-change-btn,
+.avatar-change-btn:focus-visible,
+.avatar-fallback-submit:focus-visible,
+.crop-dialog button:focus-visible,
+.crop-zoom:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.avatar-error {
+    font-size: 0.8rem;
+    color: var(--danger);
+    margin: 0;
+    text-align: center;
+}
+
+.avatar-error[hidden] {
+    display: none;
+}
+
+/* Crop dialog */
+
+.crop-dialog {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 0;
+    background: var(--paper-card);
+    color: var(--ink);
+    max-width: calc(100vw - 32px);
+}
+
+.crop-dialog::backdrop {
+    background: var(--ink-soft);
+    opacity: 0.6;
+}
+
+.crop-dialog-inner {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    padding: 24px;
+}
+
+.crop-title {
+    font-family: var(--font-display);
+    font-size: 1.25rem;
+    font-weight: 400;
+    margin: 0;
+}
+
+.crop-canvas {
+    display: block;
+    width: 320px;
+    height: 320px;
+    max-width: 100%;
+    aspect-ratio: 1 / 1;
+    border-radius: var(--radius-md);
+    background: var(--paper-warm);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.crop-canvas:active {
+    cursor: grabbing;
+}
+
+.crop-zoom-label {
+    font-size: 0.85rem;
+    color: var(--ink-muted);
+    align-self: stretch;
+}
+
+.crop-zoom {
+    width: 100%;
+    accent-color: var(--accent);
+}
+
+.crop-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: flex-end;
+    align-self: stretch;
+}
+
+@media (max-width: 600px) {
+    .crop-dialog-inner {
+        padding: 16px;
+    }
+
+    .crop-canvas {
+        width: min(320px, 100%);
+    }
+}

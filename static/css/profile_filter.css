@@ -1,0 +1,198 @@
+/* ------------------------------------------------------------------ */
+/* Profile date filter card                                            */
+/* ------------------------------------------------------------------ */
+
+.profile-filter-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.profile-filter-header {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.profile-filter-icon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    color: var(--accent);
+}
+
+.profile-filter-title {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--ink);
+}
+
+.profile-filter-summary {
+    margin-left: auto;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: var(--accent-light);
+    color: var(--accent);
+    font-size: 0.8125rem;
+    font-weight: 500;
+}
+
+.profile-filter {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* Preset chips. The [hidden] rule keeps the wrapper hidden even though
+   it sets display: flex; the JS removes the attribute when it runs. */
+.profile-filter-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.profile-filter-chips[hidden] {
+    display: none;
+}
+
+.profile-filter-chip {
+    min-height: 44px;
+    padding: 0 16px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--paper-warm);
+    color: var(--ink-soft);
+    font-family: var(--font-body);
+    font-size: 0.875rem;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.profile-filter-chip:hover {
+    border-color: var(--accent);
+    background: var(--accent-light);
+    color: var(--accent);
+}
+
+.profile-filter-chip.is-active,
+.profile-filter-chip[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--paper-card);
+}
+
+/* Date fields */
+.profile-filter-fields {
+    display: flex;
+    align-items: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.profile-filter-field {
+    display: flex;
+    flex: 1 1 160px;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+}
+
+.profile-filter-input {
+    width: 100%;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--paper-card);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 0.9375rem;
+}
+
+.profile-filter-input:focus {
+    border-color: var(--accent);
+    outline: none;
+}
+
+.profile-filter-sep {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ink-muted);
+    font-size: 0.875rem;
+}
+
+/* Actions */
+.profile-filter-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.profile-filter-apply,
+.profile-filter-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 0 20px;
+    font-family: var(--font-body);
+    font-size: 0.9375rem;
+    cursor: pointer;
+    text-decoration: none;
+}
+
+.profile-filter-clear {
+    color: var(--ink-muted);
+}
+
+.profile-filter-clear:hover {
+    color: var(--accent);
+}
+
+/* Focus ring for keyboard users */
+.profile-filter-chip:focus-visible,
+.profile-filter-input:focus-visible,
+.profile-filter-apply:focus-visible,
+.profile-filter-clear:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* Narrow screens: stack fields, full-width buttons */
+@media (max-width: 600px) {
+    .profile-filter-summary {
+        margin-left: 0;
+    }
+
+    .profile-filter-fields {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+    }
+
+    .profile-filter-field {
+        flex: none;
+        width: 100%;
+    }
+
+    .profile-filter-sep {
+        min-height: 0;
+        justify-content: center;
+    }
+
+    .profile-filter-actions {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .profile-filter-apply,
+    .profile-filter-clear {
+        width: 100%;
+    }
+}

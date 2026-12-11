@@ -1,0 +1,30 @@
+<div class="profile-avatar-group">
+    {% if user.profile_image %}
+    <div class="profile-avatar profile-avatar--img">
+        <img src="{{ url_for('static', filename='uploads/' ~ user.profile_image) }}" alt="Your profile picture">
+    </div>
+    {% else %}
+    <div class="profile-avatar" aria-hidden="true">{% if parts %}{{ parts[0][0]|upper }}{% if parts|length > 1 %}{{ parts[-1][0]|upper }}{% endif %}{% else %}?{% endif %}</div>
+    {% endif %}
+
+    <form method="post" enctype="multipart/form-data" action="{{ url_for('upload_profile_picture') }}" id="avatar-form" class="avatar-form">
+        <input type="file" name="avatar" id="avatar-input" accept="image/png,image/jpeg,image/webp" hidden>
+        <input type="file" name="avatar" id="avatar-picker" class="avatar-picker-input" accept="image/png,image/jpeg,image/webp" aria-label="Choose a profile picture">
+        <label class="btn-ghost avatar-change-btn" for="avatar-picker">Change photo</label>
+        <button type="submit" class="btn-ghost avatar-fallback-submit">Upload photo</button>
+        <p id="avatar-error" class="avatar-error" role="alert" hidden></p>
+    </form>
+
+    <dialog id="crop-dialog" class="crop-dialog" aria-labelledby="crop-title">
+        <form method="dialog" class="crop-dialog-inner">
+            <h2 id="crop-title" class="crop-title">Adjust your photo</h2>
+            <canvas id="crop-canvas" class="crop-canvas" width="320" height="320" aria-label="Crop preview. Drag to reposition."></canvas>
+            <label class="crop-zoom-label" for="crop-zoom">Zoom</label>
+            <input type="range" id="crop-zoom" class="crop-zoom" min="1" max="3" step="0.01" value="1">
+            <div class="crop-actions">
+                <button type="button" id="crop-cancel" class="btn-ghost">Cancel</button>
+                <button type="button" id="crop-save" class="btn-primary">Save</button>
+            </div>
+        </form>
+    </dialog>
+</div>

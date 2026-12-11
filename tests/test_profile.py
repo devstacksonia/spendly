@@ -100,8 +100,10 @@ def test_profile_deleted_user_returns_404(client, db_path, user_id):
 
 
 def test_profile_css_has_no_hex_colours():
-    css = CSS_PATH.read_text(encoding="utf-8")
-    assert re.search(r"#[0-9a-fA-F]{3,8}\b", css) is None
+    css_dir = CSS_PATH.parent
+    for css_file in sorted(css_dir.glob("profile*.css")):
+        css = css_file.read_text(encoding="utf-8")
+        assert re.search(r"#[0-9a-fA-F]{3,8}\b", css) is None, css_file.name
 
 
 def _add_expense(db_path, user_id, amount, category, day, description=None):

@@ -1,0 +1,32 @@
+{#
+    category_icon(name, size=20)
+    Inline SVG icon for an expense category. Unknown or empty names fall back
+    to the "other" icon and get the slug "default". Size and colour are set in
+    static/css/profile_icons.css. Pass the category name explicitly: imported
+    macros do not see the parent template context.
+#}
+{% macro category_icon(name, size=20) -%}
+{%- set key = (name or '')|trim|lower -%}
+{%- if key in ['food', 'transport', 'bills', 'health', 'entertainment', 'shopping', 'other'] -%}
+    {%- set slug = key -%}
+{%- else -%}
+    {%- set slug = 'default' -%}
+{%- endif -%}
+<span class="cat-icon cat-icon--{{ slug }}"><svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+{%- if slug == 'food' -%}
+<path d="M7 2v7a2 2 0 0 0 4 0V2"/><path d="M9 11v11"/><path d="M17 22V2c-2 0-3 2.5-3 6v5h3"/>
+{%- elif slug == 'transport' -%}
+<path d="M3 17v-4l2.5-5h13L21 13v4z"/><path d="M3 13h18"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/>
+{%- elif slug == 'bills' -%}
+<path d="M6 2h12v20l-3-2-3 2-3-2-3 2z"/><path d="M9 7h6M9 11h6M9 15h4"/>
+{%- elif slug == 'health' -%}
+<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/><path d="M8 11h2l1-2 2 3 1-1h2"/>
+{%- elif slug == 'entertainment' -%}
+<rect x="3" y="9" width="18" height="12" rx="2"/><path d="M3 9l3-6 4 1-3 5M10 9l3-6 4 1-3 5M17 9l3-5"/>
+{%- elif slug == 'shopping' -%}
+<path d="M5 8h14l-1 13H6z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>
+{%- else -%}
+<path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="8" cy="8" r="1.5"/>
+{%- endif -%}
+</svg></span>
+{%- endmacro %}

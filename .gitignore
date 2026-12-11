@@ -6,3 +6,6 @@ __pycache__/
 .env
 .DS_Store
 .claude/plans/
+static/uploads/*
+!static/uploads/.gitkeep
+.claude/worktrees/

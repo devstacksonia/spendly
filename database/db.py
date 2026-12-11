@@ -27,7 +27,8 @@ def init_db(db_path=None):
                 name          TEXT NOT NULL,
                 email         TEXT UNIQUE NOT NULL,
                 password_hash TEXT NOT NULL,
-                created_at    TEXT DEFAULT (datetime('now'))
+                created_at    TEXT DEFAULT (datetime('now')),
+                profile_image TEXT
             )
             """
         )
@@ -44,6 +45,10 @@ def init_db(db_path=None):
             )
             """
         )
+        # Migration: CREATE TABLE IF NOT EXISTS leaves older users tables untouched.
+        user_cols = {row["name"] for row in conn.execute("PRAGMA table_info(users)")}
+        if "profile_image" not in user_cols:
+            conn.execute("ALTER TABLE users ADD COLUMN profile_image TEXT")
         conn.commit()
     finally:
         conn.close()
@@ -106,11 +111,11 @@ def get_user_by_email(email, db_path=None):
 
 
 def get_user_by_id(user_id, db_path=None):
-    """Return the user row (id, name, email, created_at) for user_id, or None."""
+    """Return the user row (id, name, email, created_at, profile_image) for user_id, or None."""
     conn = get_db(db_path)
     try:
         return conn.execute(
-            "SELECT id, name, email, created_at FROM users WHERE id = ?",
+            "SELECT id, name, email, created_at, profile_image FROM users WHERE id = ?",
             (user_id,),
         ).fetchone()
     finally:
@@ -219,5 +224,18 @@ def create_user(name, email, password, db_path=None):
         )
         conn.commit()
         return cursor.lastrowid
+    finally:
+        conn.close()
+
+
+def update_profile_image(user_id, filename, db_path=None):
+    """Store the saved avatar filename for a user. Pass None to clear it."""
+    conn = get_db(db_path)
+    try:
+        conn.execute(
+            "UPDATE users SET profile_image = ? WHERE id = ?",
+            (filename, user_id),
+        )
+        conn.commit()
     finally:
         conn.close()
