@@ -36,7 +36,7 @@ def test_tables_exist(conn):
 
 def test_users_columns(conn):
     cols = {r["name"]: r for r in conn.execute("PRAGMA table_info(users)")}
-    assert set(cols) == {"id", "name", "email", "password_hash", "created_at"}
+    assert set(cols) == {"id", "name", "email", "password_hash", "created_at", "profile_image"}
     assert cols["name"]["notnull"] == 1
     assert cols["email"]["notnull"] == 1
     assert cols["password_hash"]["notnull"] == 1
