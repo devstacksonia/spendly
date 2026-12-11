@@ -1,0 +1,23 @@
+/* ------------------------------------------------------------------ */
+/* Profile date filter                                                 */
+/* ------------------------------------------------------------------ */
+
+.profile-filter {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 16px;
+}
+
+.profile-filter-field {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.profile-filter .form-input { min-width: 160px; }
+
+@media (max-width: 600px) {
+    .profile-filter-field,
+    .profile-filter .form-input { width: 100%; }
+}

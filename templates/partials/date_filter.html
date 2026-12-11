@@ -1,0 +1,14 @@
+<form method="get" action="{{ url_for('profile') }}" class="profile-filter">
+    <label class="profile-filter-field">
+        <span class="profile-label">From</span>
+        <input type="date" name="date_from" value="{{ date_from or '' }}" class="form-input">
+    </label>
+    <label class="profile-filter-field">
+        <span class="profile-label">To</span>
+        <input type="date" name="date_to" value="{{ date_to or '' }}" class="form-input">
+    </label>
+    <button type="submit" class="btn-primary">Apply</button>
+    {% if date_from or date_to %}
+    <a href="{{ url_for('profile') }}" class="btn-ghost">Clear</a>
+    {% endif %}
+</form>

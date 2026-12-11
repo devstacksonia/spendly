@@ -1,9 +1,18 @@
 {% extends "base.html" %}
+{% from "partials/category_icon.html" import category_icon %}
 
 {% block title %}Dashboard — Spendly{% endblock %}
 
 {% block head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/profile.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile_avatar.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile_filter.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/profile_icons.css') }}">
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/profile_avatar.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/profile_filter.js') }}" defer></script>
 {% endblock %}
 
 {% block content %}
@@ -16,7 +25,7 @@
     </header>
 
     <article class="profile-card profile-account">
-        <div class="profile-avatar" aria-hidden="true">{% if parts %}{{ parts[0][0]|upper }}{% if parts|length > 1 %}{{ parts[-1][0]|upper }}{% endif %}{% else %}?{% endif %}</div>
+        {% include "partials/profile_avatar.html" %}
         <div class="profile-account-info">
             <h2 class="profile-name">{{ user.name }}</h2>
             <p class="profile-email">{{ user.email }}</p>
@@ -33,20 +42,7 @@
         <a href="{{ url_for('logout') }}" class="btn-ghost">Sign out</a>
     </article>
 
-    <form method="get" action="{{ url_for('profile') }}" class="profile-filter">
-        <label class="profile-filter-field">
-            <span class="profile-label">From</span>
-            <input type="date" name="date_from" value="{{ date_from or '' }}" class="form-input">
-        </label>
-        <label class="profile-filter-field">
-            <span class="profile-label">To</span>
-            <input type="date" name="date_to" value="{{ date_to or '' }}" class="form-input">
-        </label>
-        <button type="submit" class="btn-primary">Apply</button>
-        {% if date_from or date_to %}
-        <a href="{{ url_for('profile') }}" class="btn-ghost">Clear</a>
-        {% endif %}
-    </form>
+    {% include "partials/date_filter.html" %}
 
     <div class="profile-stats">
         <div class="profile-card profile-stat">
