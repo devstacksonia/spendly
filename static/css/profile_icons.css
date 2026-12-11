@@ -1,0 +1,99 @@
+/* Category icons: tile, per-category tints, and alignment in the profile page.
+   Colours come from the global CSS variables only (no hex values). */
+
+.cat-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    border-radius: var(--radius-sm);
+    background: var(--paper-warm);
+    color: var(--ink-muted);
+    line-height: 0;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+}
+
+.cat-icon svg {
+    width: 16px;
+    height: 16px;
+    display: block;
+}
+
+/* Per-category tints */
+.cat-icon--food {
+    color: var(--accent-2);
+    background: var(--accent-2-light);
+}
+
+.cat-icon--transport {
+    color: var(--ink-soft);
+    background: var(--paper-warm);
+}
+
+.cat-icon--bills {
+    color: var(--danger);
+    background: var(--danger-light);
+}
+
+.cat-icon--health {
+    color: var(--accent);
+    background: var(--accent-light);
+}
+
+.cat-icon--entertainment {
+    color: var(--accent-2);
+    background: var(--accent-2-light);
+}
+
+.cat-icon--shopping {
+    color: var(--accent);
+    background: var(--accent-light);
+}
+
+.cat-icon--other,
+.cat-icon--default {
+    color: var(--ink-muted);
+    background: var(--paper-warm);
+}
+
+/* Breakdown row: icon sits left of the category name */
+.profile-category-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.profile-category-head {
+    align-items: center;
+}
+
+/* Recent transactions badge: icon sits before the category text */
+.profile-table .profile-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding-left: 4px;
+}
+
+.profile-table .profile-badge .cat-icon {
+    width: 22px;
+    height: 22px;
+    border-radius: var(--radius-sm);
+}
+
+.profile-table .profile-badge .cat-icon svg {
+    width: 13px;
+    height: 13px;
+}
+
+/* Icons are decorative (aria-hidden) and not focusable. Keep the text
+   readable when the icon is hidden or printed without backgrounds. */
+@media print {
+    .cat-icon {
+        border: 1px solid currentColor;
+    }
+}
