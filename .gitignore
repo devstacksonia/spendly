@@ -8,3 +8,4 @@ __pycache__/
 .claude/plans/
 static/uploads/*
 !static/uploads/.gitkeep
+.claude/worktrees/
