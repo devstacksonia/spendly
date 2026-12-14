@@ -6,15 +6,16 @@
         </svg>
         <h2 class="profile-filter-title">Filter by date</h2>
         {% if date_from or date_to %}
-        <span class="profile-filter-summary">Showing {{ date_from or 'start' }} to {{ date_to or 'today' }}</span>
+        <span class="profile-filter-summary">Showing {{ date_from|friendly_date if date_from else 'start' }} to {{ date_to|friendly_date if date_to else 'today' }}</span>
         {% endif %}
     </header>
 
     <form method="get" action="{{ url_for('profile') }}" class="profile-filter">
         <div class="profile-filter-chips" hidden>
-            <button type="button" class="profile-filter-chip" data-preset="month">This month</button>
-            <button type="button" class="profile-filter-chip" data-preset="30d">Last 30 days</button>
-            <button type="button" class="profile-filter-chip" data-preset="year">This year</button>
+            <a href="{{ url_for('profile') }}" class="profile-filter-chip{% if active_preset == 'all' %} is-active{% endif %}" data-preset="all" aria-pressed="{{ 'true' if active_preset == 'all' else 'false' }}"{% if active_preset == 'all' %} aria-current="true"{% endif %}>All</a>
+            <button type="button" class="profile-filter-chip{% if active_preset == 'month' %} is-active{% endif %}" data-preset="month" aria-pressed="{{ 'true' if active_preset == 'month' else 'false' }}">This month</button>
+            <button type="button" class="profile-filter-chip{% if active_preset == '30d' %} is-active{% endif %}" data-preset="30d" aria-pressed="{{ 'true' if active_preset == '30d' else 'false' }}">Last 30 days</button>
+            <button type="button" class="profile-filter-chip{% if active_preset == 'year' %} is-active{% endif %}" data-preset="year" aria-pressed="{{ 'true' if active_preset == 'year' else 'false' }}">This year</button>
         </div>
 
         <div class="profile-filter-fields">
@@ -29,11 +30,11 @@
             </label>
         </div>
 
+        <p id="filter-error" class="profile-filter-error" role="alert" hidden>Please select a date range before applying filters.</p>
+
         <div class="profile-filter-actions">
-            <button type="submit" class="btn-primary profile-filter-apply">Apply</button>
-            {% if date_from or date_to %}
+            <button type="submit" name="apply" value="1" class="btn-primary profile-filter-apply">Apply</button>
             <a href="{{ url_for('profile') }}" class="btn-ghost profile-filter-clear">Clear</a>
-            {% endif %}
         </div>
     </form>
 </section>
