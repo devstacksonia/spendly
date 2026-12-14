@@ -1,4 +1,4 @@
-// profile_filter.js - preset chips and linked date limits for the profile filter.
+// profile_filter.js - preset chips, linked date limits and empty-Apply validation for the profile filter.
 (function () {
     'use strict';
 
@@ -9,6 +9,7 @@
     var dateTo = form.elements.namedItem('date_to');
     var chipGroup = form.querySelector('.profile-filter-chips');
     var chips = form.querySelectorAll('[data-preset]');
+    var errorBox = document.getElementById('filter-error');
 
     function pad(n) {
         return n < 10 ? '0' + n : String(n);
@@ -21,6 +22,7 @@
 
     // Returns [start, end] for a preset, both as local Date objects.
     // "30d" is the last 30 calendar days including today (today - 29 .. today).
+    // "all" has no range and returns null.
     function presetRange(name) {
         var now = new Date();
         var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -42,13 +44,23 @@
         dateFrom.max = dateTo.value || '';
     }
 
+    function showError(show) {
+        if (errorBox) errorBox.hidden = !show;
+    }
+
     function markActiveChip() {
         if (!dateFrom || !dateTo) return;
         chips.forEach(function (chip) {
-            var range = presetRange(chip.getAttribute('data-preset'));
-            var active = !!range
-                && dateFrom.value === toIso(range[0])
-                && dateTo.value === toIso(range[1]);
+            var preset = chip.getAttribute('data-preset');
+            var active;
+            if (preset === 'all') {
+                active = !dateFrom.value && !dateTo.value;
+            } else {
+                var range = presetRange(preset);
+                active = !!range
+                    && dateFrom.value === toIso(range[0])
+                    && dateTo.value === toIso(range[1]);
+            }
             chip.classList.toggle('is-active', active);
             chip.setAttribute('aria-pressed', active ? 'true' : 'false');
         });
@@ -66,10 +78,21 @@
         chipGroup.hidden = false;
     }
 
+    // Apply with neither date set: block the request and explain why.
+    form.addEventListener('submit', function (event) {
+        if (dateFrom && dateTo && !dateFrom.value && !dateTo.value) {
+            event.preventDefault();
+            showError(true);
+        }
+    });
+
     chips.forEach(function (chip) {
-        chip.addEventListener('click', function () {
+        chip.addEventListener('click', function (event) {
+            showError(false);
             var range = presetRange(chip.getAttribute('data-preset'));
+            // The "All" link has no range: let it navigate to the plain profile page.
             if (!range || !dateFrom || !dateTo) return;
+            event.preventDefault();
             dateFrom.value = toIso(range[0]);
             dateTo.value = toIso(range[1]);
             linkLimits();
@@ -78,10 +101,18 @@
     });
 
     if (dateFrom) {
-        dateFrom.addEventListener('change', linkLimits);
+        dateFrom.addEventListener('change', function () {
+            showError(false);
+            linkLimits();
+            markActiveChip();
+        });
     }
     if (dateTo) {
-        dateTo.addEventListener('change', linkLimits);
+        dateTo.addEventListener('change', function () {
+            showError(false);
+            linkLimits();
+            markActiveChip();
+        });
     }
 
     linkLimits();

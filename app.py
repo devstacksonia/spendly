@@ -1,7 +1,7 @@
 import os
 import secrets
 import sqlite3
-from datetime import date
+from datetime import date, timedelta
 
 from flask import (
     Flask,
@@ -131,6 +131,40 @@ def _parse_date(value):
         return None
 
 
+def _friendly_date(value):
+    """Return an ISO date as e.g. '4 Dec 2026' for display, or value unchanged if it is not a date."""
+    if not value:
+        return value
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError:
+        return value
+    return f"{parsed.day} {parsed.strftime('%b %Y')}"
+
+
+app.add_template_filter(_friendly_date, "friendly_date")
+
+
+def _active_preset(date_from, date_to, today):
+    """Return the preset name matching the ISO range, or None.
+
+    'all' when no dates are set. When ranges coincide, the order is month, 30d, year.
+    """
+    if date_from is None and date_to is None:
+        return "all"
+    if date_to != today.isoformat():
+        return None
+    presets = (
+        ("month", today.replace(day=1)),
+        ("30d", today - timedelta(days=29)),
+        ("year", today.replace(month=1, day=1)),
+    )
+    for name, start in presets:
+        if date_from == start.isoformat():
+            return name
+    return None
+
+
 @app.route("/profile")
 def profile():
     user_id = session.get("user_id")
@@ -146,6 +180,8 @@ def profile():
     if date_from and date_to and date_from > date_to:
         flash("Start date must be before end date.", "error")
         date_from = date_to = None
+    elif request.args.get("apply") and not date_from and not date_to:
+        flash("Please select a date range before applying filters.", "error")
 
     return render_template(
         "profile.html",
@@ -155,6 +191,7 @@ def profile():
         categories=get_category_breakdown(user_id, date_from, date_to),
         date_from=date_from,
         date_to=date_to,
+        active_preset=_active_preset(date_from, date_to, date.today()),
     )
 
 

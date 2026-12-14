@@ -59,14 +59,21 @@
 }
 
 .profile-filter-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
     min-height: 44px;
+    margin: 0;
     padding: 0 16px;
+    line-height: 1;
     border: 1px solid var(--border);
     border-radius: 999px;
     background: var(--paper-warm);
     color: var(--ink-soft);
     font-family: var(--font-body);
     font-size: 0.875rem;
+    text-decoration: none;
     cursor: pointer;
     transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
@@ -82,6 +89,21 @@
     border-color: var(--accent);
     background: var(--accent);
     color: var(--paper-card);
+    font-weight: 600;
+}
+
+/* Inline error shown when Apply is pressed with no dates */
+.profile-filter-error {
+    margin: 0;
+    padding: 8px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--danger-light);
+    color: var(--danger);
+    font-size: 0.875rem;
+}
+
+.profile-filter-error[hidden] {
+    display: none;
 }
 
 /* Date fields */
@@ -148,10 +170,14 @@
 }
 
 .profile-filter-clear {
-    color: var(--ink-muted);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--paper-card);
+    color: var(--ink-soft);
 }
 
 .profile-filter-clear:hover {
+    border-color: var(--accent);
     color: var(--accent);
 }
 
