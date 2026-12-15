@@ -2,6 +2,7 @@ import os
 import secrets
 import sqlite3
 from datetime import date, timedelta
+from decimal import Decimal, InvalidOperation
 
 from flask import (
     Flask,
@@ -17,6 +18,8 @@ from werkzeug.exceptions import RequestEntityTooLarge
 from werkzeug.security import check_password_hash
 
 from database.db import (
+    EXPENSE_CATEGORIES,
+    create_expense,
     create_user,
     get_category_breakdown,
     get_db,
@@ -32,12 +35,20 @@ from database.db import (
 app = Flask(__name__)
 # Dev-only secret for flash(). Replace with an environment variable before deploying.
 app.secret_key = "dev-only-secret-change-me"
+# Session cookie: not readable from JavaScript, and not sent on cross-site POSTs.
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
 
 # Multipart overhead is allowed on top of the 2 MB image limit.
 MAX_AVATAR_BYTES = 2 * 1024 * 1024
 MAX_CONTENT_LENGTH = MAX_AVATAR_BYTES + 64 * 1024
 app.config["MAX_CONTENT_LENGTH"] = MAX_CONTENT_LENGTH
 UPLOAD_DIR = os.path.join(app.static_folder, "uploads")
+
+MAX_DESCRIPTION_LEN = 200
+MAX_EXPENSE_AMOUNT = Decimal("9999999999.99")
+# ISO strings compare correctly, so dates are checked without re-parsing.
+MIN_EXPENSE_DATE = "2000-01-01"
 
 
 # ------------------------------------------------------------------ #
@@ -280,9 +291,98 @@ def analytics():
     return render_template("analytics.html")
 
 
-@app.route("/expenses/add")
+def _parse_amount(raw):
+    """Return raw as a positive Decimal with at most 2 decimal places, or None.
+
+    Decimal() ignores surrounding whitespace, so callers need not strip.
+    """
+    if not raw:
+        return None
+    try:
+        value = Decimal(raw)
+    except InvalidOperation:
+        return None
+    if not value.is_finite() or value <= 0 or value > MAX_EXPENSE_AMOUNT:
+        return None
+    # normalize() drops trailing zeros, so "1.500" is accepted as 1.5.
+    if value.normalize().as_tuple().exponent < -2:
+        return None
+    return value
+
+
+def _validate_expense(amount, category, iso_date, description):
+    """Return an error message for invalid expense input, or None if valid.
+
+    Takes values the route has already parsed: a Decimal amount or None,
+    a normalised ISO date or None, and a stripped description.
+    """
+    if amount is None:
+        return "Enter an amount greater than 0 with at most 2 decimal places."
+    if category not in EXPENSE_CATEGORIES:
+        return "Please choose a valid category."
+    if iso_date is None:
+        return "Enter a valid date."
+    if iso_date > date.today().isoformat():
+        return "The date cannot be in the future."
+    if iso_date < MIN_EXPENSE_DATE:
+        return "Enter a date from 2000 onwards."
+    if len(description) > MAX_DESCRIPTION_LEN:
+        return f"Description must be {MAX_DESCRIPTION_LEN} characters or fewer."
+    return None
+
+
+def _render_add_expense(values, today):
+    """Render the add-expense form with the given field values."""
+    return render_template(
+        "add_expense.html",
+        categories=EXPENSE_CATEGORIES,
+        today=today,
+        max_description_len=MAX_DESCRIPTION_LEN,
+        values=values,
+    )
+
+
+@app.route("/expenses/add", methods=["GET", "POST"])
 def add_expense():
-    return "Add expense — coming in Step 7"
+    user_id = session.get("user_id")
+    if user_id is None:
+        return redirect(url_for("login"))
+
+    # A session can outlive its user row (e.g. after a DB reset): clear it and log in again.
+    if get_user_by_id(user_id) is None:
+        session.clear()
+        return redirect(url_for("login"))
+
+    today = date.today().isoformat()
+    if request.method == "GET":
+        return _render_add_expense(
+            {"amount": "", "category": "", "date": today, "description": ""},
+            today,
+        )
+
+    values = {
+        "amount": request.form.get("amount", "").strip(),
+        "category": request.form.get("category", ""),
+        "date": request.form.get("date", ""),
+        "description": request.form.get("description", "").strip(),
+    }
+    amount = _parse_amount(values["amount"])
+    iso_date = _parse_date(values["date"])
+    error = _validate_expense(amount, values["category"], iso_date, values["description"])
+    if error:
+        flash(error, "error")
+        return _render_add_expense(values, today)
+
+    # Stored as REAL; Decimal is used only for validation.
+    create_expense(
+        user_id,
+        float(amount),
+        values["category"],
+        iso_date,
+        values["description"] or None,
+    )
+    flash("Expense added.", "success")
+    return redirect(url_for("profile"))
 
 
 @app.route("/expenses/<int:id>/edit")
