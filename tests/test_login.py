@@ -42,7 +42,7 @@ def test_login_success_dashboard_page_renders(client, user_id):
     assert resp.status_code == 200
     html = resp.get_data(as_text=True)
     assert 'href="/logout"' in html
-    assert "Analytics" not in html
+    assert 'href="/analytics"' in html
 
 
 def test_login_wrong_password_shows_generic_error(client, user_id):

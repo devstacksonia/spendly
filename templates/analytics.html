@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics — Spendly{% endblock %}
+
+{% block head %}
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/analytics.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<section class="analytics-page">
+
+    <div class="analytics-hero">
+        <div class="analytics-hero-copy">
+            <span class="analytics-badge">
+                <img src="{{ url_for('static', filename='img/analytics/status-dot-hero.svg') }}" alt="" class="analytics-badge-dot">
+                Coming Soon
+            </span>
+            <h1 class="analytics-headline">
+                Take Control of<br>
+                Your Money.<br>
+                <span class="analytics-headline-accent">Spend Smarter.</span>
+            </h1>
+            <div class="analytics-intro">
+                <p class="analytics-intro-title">Something better is coming.</p>
+                <p class="analytics-intro-text">We're working on a smarter way to track your expenses, manage your budget, and understand where your money goes.</p>
+            </div>
+        </div>
+
+        <div class="analytics-illustration">
+            <img src="{{ url_for('static', filename='img/analytics/background-grid.svg') }}" alt="" class="analytics-grid">
+
+            <div class="analytics-illustration-label">
+                <img src="{{ url_for('static', filename='img/analytics/status-dot-preview.svg') }}" alt="" class="analytics-label-dot">
+                <span>THE SPENDLY PREVIEW</span>
+            </div>
+            <p class="analytics-fig">FIG. 01</p>
+
+            <div class="analytics-dashboard">
+                <div class="analytics-dashboard-toolbar">
+                    <div class="analytics-dashboard-title">
+                        <img src="{{ url_for('static', filename='img/analytics/overview-glyph.svg') }}" alt="" class="analytics-glyph">
+                        <span>Spending overview</span>
+                    </div>
+                    <span class="analytics-demo-badge">DEMO DATA</span>
+                </div>
+                <div class="analytics-dashboard-divider"></div>
+                <div class="analytics-metric">
+                    <p class="analytics-metric-label">Spent this month</p>
+                    <div class="analytics-metric-row">
+                        <p class="analytics-metric-value">₹1,482.60</p>
+                        <span class="analytics-change">↓ 8.2%</span>
+                    </div>
+                </div>
+                <img src="{{ url_for('static', filename='img/analytics/spending-graph.svg') }}" alt="Monthly spending graph" class="analytics-graph">
+                <div class="analytics-chart-dates">
+                    <span>Jun 01</span>
+                    <span>Jun 07</span>
+                    <span>Jun 14</span>
+                    <span>Jun 21</span>
+                    <span>Jun 30</span>
+                </div>
+            </div>
+
+            <div class="analytics-budget-card">
+                <div class="analytics-budget-summary">
+                    <div class="analytics-budget-icon">
+                        <img src="{{ url_for('static', filename='img/analytics/wallet-glyph.svg') }}" alt="" class="analytics-wallet-glyph">
+                    </div>
+                    <div>
+                        <p class="analytics-budget-title">Monthly budget</p>
+                        <p class="analytics-budget-status">On track</p>
+                    </div>
+                </div>
+                <div class="analytics-budget-meter">
+                    <div class="analytics-meter-track">
+                        <div class="analytics-meter-fill"></div>
+                    </div>
+                    <p class="analytics-budget-amount">₹1,482.60 of ₹2,000</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="analytics-features">
+        <div class="analytics-features-intro">
+            <p class="analytics-eyebrow">WHAT'S COMING</p>
+            <h2 class="analytics-features-headline">A clearer picture of your money.</h2>
+        </div>
+        <div class="analytics-feature-cards">
+            <article class="analytics-feature-card">
+                <div class="analytics-feature-top">
+                    <div class="analytics-icon-tile analytics-icon-tile-green">
+                        <img src="{{ url_for('static', filename='img/analytics/expense-icon.svg') }}" alt="" class="analytics-feature-icon">
+                    </div>
+                    <span class="analytics-feature-index">/ 01</span>
+                </div>
+                <h3 class="analytics-feature-title">Expense Tracking</h3>
+                <p class="analytics-feature-text">Easily record and monitor your daily expenses.</p>
+            </article>
+            <article class="analytics-feature-card">
+                <div class="analytics-feature-top">
+                    <div class="analytics-icon-tile analytics-icon-tile-blue">
+                        <img src="{{ url_for('static', filename='img/analytics/insights-icon.svg') }}" alt="" class="analytics-feature-icon">
+                    </div>
+                    <span class="analytics-feature-index">/ 02</span>
+                </div>
+                <h3 class="analytics-feature-title">Smart Insights</h3>
+                <p class="analytics-feature-text">Understand your spending habits with clear reports and charts.</p>
+            </article>
+            <article class="analytics-feature-card">
+                <div class="analytics-feature-top">
+                    <div class="analytics-icon-tile analytics-icon-tile-green">
+                        <img src="{{ url_for('static', filename='img/analytics/budget-icon.svg') }}" alt="" class="analytics-feature-icon">
+                    </div>
+                    <span class="analytics-feature-index">/ 03</span>
+                </div>
+                <h3 class="analytics-feature-title">Budget Management</h3>
+                <p class="analytics-feature-text">Set budgets and stay on top of your finances.</p>
+            </article>
+        </div>
+    </div>
+
+    <div class="analytics-launch">
+        <div class="analytics-launch-panel">
+            <img src="{{ url_for('static', filename='img/analytics/orbit-pattern.svg') }}" alt="" class="analytics-orbit">
+            <div class="analytics-launch-copy">
+                <div class="analytics-launch-eyebrow">
+                    <img src="{{ url_for('static', filename='img/analytics/launch-dot.svg') }}" alt="" class="analytics-launch-dot">
+                    <span>LAUNCH UPDATES</span>
+                </div>
+                <h2 class="analytics-launch-headline">Be the First to Know!</h2>
+                <p class="analytics-launch-text">Get an email when Spendly is ready to try.</p>
+            </div>
+            <div class="analytics-signup">
+                <div class="analytics-email-input">
+                    <img src="{{ url_for('static', filename='img/analytics/email-icon.svg') }}" alt="" class="analytics-email-icon">
+                    <span>Enter your email address</span>
+                </div>
+                <button type="button" class="analytics-notify-btn">
+                    <span>Notify Me</span>
+                    <img src="{{ url_for('static', filename='img/analytics/forward-arrow.svg') }}" alt="" class="analytics-arrow">
+                </button>
+            </div>
+        </div>
+    </div>
+
+</section>
+
+{% endblock %}

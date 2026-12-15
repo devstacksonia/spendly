@@ -7,6 +7,17 @@ from werkzeug.security import generate_password_hash
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DB_PATH = os.path.join(BASE_DIR, "expense_tracker.db")
 
+# Fixed expense categories. The app validates against this list.
+EXPENSE_CATEGORIES = (
+    "Food",
+    "Bills",
+    "Transport",
+    "Shopping",
+    "Health",
+    "Entertainment",
+    "Other",
+)
+
 
 def get_db(db_path=None):
     """Return a SQLite connection with Row access and foreign keys enabled."""
@@ -221,6 +232,24 @@ def create_user(name, email, password, db_path=None):
         cursor = conn.execute(
             "INSERT INTO users (name, email, password_hash) VALUES (?, ?, ?)",
             (name, email, generate_password_hash(password)),
+        )
+        conn.commit()
+        return cursor.lastrowid
+    finally:
+        conn.close()
+
+
+def create_expense(user_id, amount, category, date, description=None, db_path=None):
+    """Insert one expense for a user and return the new expense id.
+
+    Input is not validated here; the route is responsible for that.
+    """
+    conn = get_db(db_path)
+    try:
+        cursor = conn.execute(
+            "INSERT INTO expenses (user_id, amount, category, date, description) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (user_id, amount, category, date, description),
         )
         conn.commit()
         return cursor.lastrowid
