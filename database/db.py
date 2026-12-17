@@ -257,6 +257,41 @@ def create_expense(user_id, amount, category, date, description=None, db_path=No
         conn.close()
 
 
+def get_expense_for_user(expense_id, user_id, db_path=None):
+    """Return the expense row if user_id owns it, else None.
+
+    Ownership is checked in the WHERE clause, so another user's expense
+    is indistinguishable from a missing one.
+    """
+    conn = get_db(db_path)
+    try:
+        return conn.execute(
+            "SELECT id, amount, category, date, description "
+            "FROM expenses WHERE id = ? AND user_id = ?",
+            (expense_id, user_id),
+        ).fetchone()
+    finally:
+        conn.close()
+
+
+def update_expense(expense_id, user_id, amount, category, date, description=None, db_path=None):
+    """Update an expense owned by user_id and return the rows changed.
+
+    Returns 0 when the expense is missing or belongs to another user.
+    """
+    conn = get_db(db_path)
+    try:
+        cursor = conn.execute(
+            "UPDATE expenses SET amount = ?, category = ?, date = ?, description = ? "
+            "WHERE id = ? AND user_id = ?",
+            (amount, category, date, description, expense_id, user_id),
+        )
+        conn.commit()
+        return cursor.rowcount
+    finally:
+        conn.close()
+
+
 def update_profile_image(user_id, filename, db_path=None):
     """Store the saved avatar filename for a user. Pass None to clear it."""
     conn = get_db(db_path)
