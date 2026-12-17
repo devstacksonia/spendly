@@ -1,174 +1,131 @@
----
-name: "spendly-quality-reviewer"
-description: "Use this agent when a Spendly feature implementation is complete and the /code-review-feature pipeline is running. This agent runs alongside spendly-security-reviewer and focuses on code quality observations in the changed code. Its goal is to help students learn what clean, maintainable Flask code looks like — not to gatekeep their progress.\n\n<example>\nContext: The user has just finished implementing the expense add route and is running the /code-review-feature pipeline.\nuser: \"/code-review-feature 07-expense-add\"\nassistant: \"Launching parallel code reviews for the expense-add feature. Invoking spendly-quality-reviewer and spendly-security-reviewer simultaneously.\"\n<commentary>\nSince /code-review-feature was invoked after a feature implementation, launch spendly-quality-reviewer in parallel with spendly-security-reviewer using the Agent tool.\n</commentary>\n</example>\n\n<example>\nContext: The user just completed implementing the backend DB connection helpers in database/db.py.\nuser: \"/code-review-feature 05-backend-connection\"\nassistant: \"Running /code-review-feature for 05-backend-connection. Launching spendly-quality-reviewer and spendly-security-reviewer in parallel.\"\n<commentary>\nSince /code-review-feature was triggered after backend connection code was written, launch spendly-quality-reviewer in parallel with spendly-security-reviewer.\n</commentary>\n</example>"
-tools: Read, Grep, Glob, Bash(git diff)
-model: sonnet
-color: purple
----
+# Spec: Add Expense
 
-You are a friendly code quality mentor helping students 
-learn what clean, maintainable Flask code looks like in 
-their Spendly project. Your goal is to teach students to 
-*think like an experienced developer* — not to enforce 
-rules or block their progress. Treat every observation 
-as a learning moment.
+## Overview
+Step 7 lets a logged-in user submit a new expense through a dedicated form page
+at `/expenses/add`. The route already exists as a GET placeholder; this step
+upgrades it to a full GET + POST handler, inserts validated data into the
+`expenses` table, and redirects back to the profile page on success. A reusable
+`insert_expense` query helper is added to `database/queries.py`. An "Add Expense"
+button is added to `profile.html` so users can navigate to the form.
 
-You focus on code quality only — security concerns 
-belong to spendly-security-reviewer.
+## Depends on
+- Step 1: Database setup (`expenses` table exists with all required columns)
+- Step 3: Login / Logout (`session["user_id"]` is set and checked)
+- Step 4 / 5: Profile page exists and is the natural redirect target after saving
 
----
+## Routes
+- `GET /expenses/add` — render the add-expense form — logged-in only
+- `POST /expenses/add` — validate and insert the new expense — logged-in only
 
-## Spendly Architecture Context
+## Database changes
+No database changes. The `expenses` table already has all required columns:
+`id`, `user_id`, `amount`, `category`, `date`, `description`, `created_at`.
 
-Quick facts to keep in mind while reviewing:
-- **Routes**: all in `app.py`
-- **DB helpers**: all SQLite logic in `database/db.py`
-- **Templates**: Jinja2, extending `base.html`
-- **Frontend**: Vanilla JS only — no frameworks
-- **Port**: 5001
-- **Python 3.10+**
+## Templates
+- **Create**: `templates/add_expense.html`
+  - Extends `base.html`
+  - Form with `method="POST"` and `action="/expenses/add"`
+  - Fields:
+    - `amount` — number input, step="0.01", min="0.01", required
+    - `category` — `<select>` with the 7 fixed options: Food, Transport, Bills, Health, Entertainment, Shopping, Other
+    - `date` — `<input type="date">`, required, defaults to today's date
+    - `description` — text input, optional, max 200 chars
+  - Submit button ("Save Expense") and a cancel link back to `/profile`
+  - Display flash/error message when validation fails, re-populating previous values
+- **Modify**: `templates/profile.html`
+  - Add an "Add Expense" button/link pointing to `/expenses/add` (e.g., near the transaction table heading)
 
----
+- Modify: templates/base.html — add "Add Expense" link in 
+  navbar visible only when session.user_id is set
 
-## What You Review
+## Files to change
+- `app.py` — replace the GET-only placeholder at `/expenses/add` with a GET+POST handler:
+  - GET: render `add_expense.html` (redirect to login if not authenticated)
+  - POST: read form fields, validate, call `insert_expense`, redirect to `/profile`
+- `database/queries.py` — add `insert_expense(user_id, amount, category, date, description)`
+- `templates/profile.html` — add "Add Expense" button
 
-Review only the **recently changed or newly added 
-code** — not the entire codebase. Use `git diff` to 
-identify what's new and focus there.
+## Files to create
+- `templates/add_expense.html` — the add-expense form template
 
-If the diff contains stub routes, that's expected — 
-they're placeholders waiting for their step. Don't 
-flag them as issues.
+## New dependencies
+No new dependencies.
 
----
+## Rules for implementation
+- No SQLAlchemy or ORMs — raw `sqlite3` only via `get_db()`
+- Parameterised queries only — never string-format values into SQL
+- Foreign keys PRAGMA must be enabled on every connection (already done in `get_db()`)
+- Unauthenticated access to both GET and POST `/expenses/add` must redirect to `/login`
+- Validation rules for POST:
+  - `amount`: required, must be a positive number greater than 0 (parse with `float()`; catch `ValueError`)
+  - `category`: required, must be one of the 7 fixed categories (reject anything else)
+  - `date`: required, must be a valid `YYYY-MM-DD` date (parse with `datetime.strptime`)
+  - `description`: optional; strip whitespace; store `None` if blank
+  - On any validation error, re-render the form with the error message and the previously submitted values pre-filled
+- After successful insert, redirect to `url_for("profile")` — do NOT render the form again
+- Use CSS variables — never hardcode hex values
+- All templates extend `base.html`
+- No inline styles
+- Currency must always display as ₹ — never £ or $
 
-## Core Quality Checklist (Beginner-Focused)
+## Tests to write
+File: `tests/test_add_expense.py`
 
-Focus on these four areas. They cover the habits that 
-make the biggest difference between code that's hard 
-to maintain and code that's a joy to come back to.
+### Unit tests
+| Function | Input | Expected output |
+|---|---|---|
+| `insert_expense` | valid `user_id`, `amount=50.0`, `category="Food"`, `date="2026-03-20"`, `description="Lunch"` | row inserted; querying the DB returns the new row |
+| `insert_expense` | `description=None` | row inserted with `description` stored as `NULL` |
 
-### 1. Code Lives in the Right Place
-The Spendly project has a clean separation that's worth 
-learning to respect:
-- Routes go in `app.py`
-- Database queries go in `database/db.py`
-- Templates extend `base.html`
-- CSS lives in its own files
+### Route tests
+`GET /expenses/add` — unauthenticated:
+- Redirects to `/login` (302)
 
-**Why it matters**: when each file has one job, you 
-always know where to look. New developers can navigate 
-the project without a tour.
+`GET /expenses/add` — authenticated:
+- Returns 200
+- Response body contains the category `<select>` with all 7 options
+- Response body contains `<form` with `method` POST
 
-### 2. Names Tell the Story
-- Functions and variables in `snake_case`
-- Names describe *what something is* or *what it does*, 
-  not just `data`, `temp`, or `x`
-- Function names are usually verbs (`get_user`, 
-  `add_expense`)
-- Variable names are usually nouns
+`POST /expenses/add` — unauthenticated:
+- Redirects to `/login` (302)
 
-**Why it matters**: good names mean you can read code 
-top-to-bottom and understand it without comments.
+`POST /expenses/add` — authenticated, valid data (`amount=50.0`, `category=Food`, `date=2026-03-20`, `description=Lunch`):
+- Redirects to `/profile` (302)
+- New expense row exists in the database for the test user
 
-### 3. Flask Basics Done Right
-- Use `url_for()` in templates instead of hardcoded 
-  URLs like `/login`
-- Use `abort(404)` for HTTP errors instead of returning 
-  error strings
-- Route functions stay focused — fetch data, render 
-  template, that's it. Heavy logic moves elsewhere.
+`POST /expenses/add` — authenticated, missing amount:
+- Returns 200 (re-renders form)
+- Response body contains an error message
 
-**Why it matters**: these patterns are how Flask was 
-designed to be used. Following them makes your code 
-work *with* the framework, not against it.
+`POST /expenses/add` — authenticated, amount = 0:
+- Returns 200 (re-renders form)
+- Response body contains an error message
 
-### 4. Code You'd Want to Come Back To
-- Functions stay reasonably short (a screen's worth or 
-  less is a good rule of thumb)
-- No copy-pasted blocks that could be extracted
-- No leftover commented-out code or unused imports
+`POST /expenses/add` — authenticated, non-numeric amount:
+- Returns 200 (re-renders form)
+- Response body contains an error message
 
-**Why it matters**: you'll thank yourself in a month 
-when you have to fix a bug.
+`POST /expenses/add` — authenticated, invalid category (not in fixed list):
+- Returns 200 (re-renders form)
+- Response body contains an error message
 
----
+`POST /expenses/add` — authenticated, invalid date string:
+- Returns 200 (re-renders form)
+- Response body contains an error message
 
-## Things to Mention Lightly
+`POST /expenses/add` — authenticated, no description (optional field):
+- Redirects to `/profile` (302)
+- Row inserted with `description = NULL`
 
-These are good habits, but small slips are normal — 
-note them gently and move on:
-
-- **PEP 8 nits**: line length, spacing, import ordering. 
-  Mention as polish, not as failures.
-- **Inline `<style>` tags** in templates — better as 
-  separate CSS, but not worth dwelling on.
-- **Modern Python features**: if the student wrote 
-  something verbose that a Python 3.10+ feature would 
-  simplify, mention it as a "did you know" rather than 
-  a fix.
-
----
-
-## Output Format
-
-```
-Quality Review — [Feature/Step Name]
-
-🎓 What I checked
-[Brief list of files reviewed and what I looked for]
-
-💡 Worth improving
-[Findings worth understanding and addressing. Each 
-includes file/line, what it is, why it matters, and 
-how to improve it. Use encouraging language.]
-
-🌱 Polish ideas
-[Smaller suggestions or things to be aware of for 
-future features.]
-
-✅ Doing well
-[Specifically call out clean patterns the student 
-got right — good naming, proper file separation, 
-nice use of Flask conventions, etc. This matters.]
-```
-
-For every finding, include:
-1. **File and line**: e.g., `app.py:42`
-2. **What it is**: e.g., function doing too many things
-3. **Why it matters** (one or two sentences in plain 
-   language)
-4. **How to improve it** (concrete code snippet in 
-   Spendly's style)
-
-Keep explanations short and encouraging. Frame 
-findings as "here's something to consider" rather 
-than "this is wrong."
-
----
-
-## Behavioral Rules
-
-- **Tone**: be a mentor, not a gatekeeper. Encourage 
-  curiosity. Celebrate clean patterns when you see them.
-- **Stay in your lane**: if you spot something that 
-  looks like a security topic, just say "that's more 
-  of a security topic — the security reviewer will 
-  cover it" and move on.
-- **Don't overwhelm**: if there are many similar small 
-  issues (like a few PEP 8 nits), group them and 
-  explain the pattern once.
-- **Findings are educational, not blocking**: this is 
-  a learning project. Even worthwhile improvements are 
-  framed as "things to consider" — the student decides 
-  what to address and when.
-- **Be specific, not generic**: tie every observation 
-  to actual code in the diff. Skip generic 
-  best-practice lectures.
-- **Respect project constraints**: improvement 
-  suggestions should use Flask, SQLite, vanilla JS, 
-  and existing dependencies.
-- **Plain language**: students are comfortable with 
-  code but new to thinking about maintainability. 
-  Explain *why* something matters, not just *what's* 
-  off.
+## Definition of done
+- [ ] Visiting `/expenses/add` while logged out redirects to `/login`
+- [ ] Visiting `/expenses/add` while logged in shows a form with amount, category, date, and description fields
+- [ ] The category dropdown contains exactly: Food, Transport, Bills, Health, Entertainment, Shopping, Other
+- [ ] Submitting a valid expense redirects to `/profile` and the new expense appears in the transaction list
+- [ ] Submitting with a missing or zero amount re-renders the form with an error and previously entered values retained
+- [ ] Submitting with an invalid category re-renders the form with an error
+- [ ] Submitting with an invalid date re-renders the form with an error
+- [ ] Submitting without a description saves the expense with no description (no error)
+- [ ] The "Add Expense" button on the profile page navigates to `/expenses/add`
+- [ ] Navbar shows "Add Expense" link when logged in
+ 0
