@@ -23,12 +23,14 @@ from database.db import (
     create_user,
     get_category_breakdown,
     get_db,
+    get_expense_for_user,
     get_recent_transactions,
     get_summary_stats,
     get_user_by_email,
     get_user_by_id,
     init_db,
     seed_db,
+    update_expense,
     update_profile_image,
 )
 
@@ -385,9 +387,77 @@ def add_expense():
     return redirect(url_for("profile"))
 
 
-@app.route("/expenses/<int:id>/edit")
+def _render_edit_expense(expense_id, values, today):
+    """Render the edit-expense form for one expense with the given field values."""
+    return render_template(
+        "edit_expense.html",
+        expense_id=expense_id,
+        categories=EXPENSE_CATEGORIES,
+        today=today,
+        max_description_len=MAX_DESCRIPTION_LEN,
+        values=values,
+    )
+
+
+@app.route("/expenses/<int:id>/edit", methods=["GET", "POST"])
 def edit_expense(id):
-    return "Edit expense — coming in Step 8"
+    user_id = session.get("user_id")
+    if user_id is None:
+        return redirect(url_for("login"))
+
+    # A session can outlive its user row (e.g. after a DB reset): clear it and log in again.
+    if get_user_by_id(user_id) is None:
+        session.clear()
+        return redirect(url_for("login"))
+
+    # Ownership is checked before the form is read, so invalid POSTs to
+    # missing or foreign expenses still return 404 and reveal nothing.
+    expense = get_expense_for_user(id, user_id)
+    if expense is None:
+        abort(404)
+
+    today = date.today().isoformat()
+    if request.method == "GET":
+        return _render_edit_expense(
+            id,
+            {
+                # Two decimals so the value satisfies the number input's step="0.01".
+                "amount": f"{expense['amount']:.2f}",
+                "category": expense["category"],
+                "date": expense["date"],
+                "description": expense["description"] or "",
+            },
+            today,
+        )
+
+    values = {
+        "amount": request.form.get("amount", "").strip(),
+        "category": request.form.get("category", ""),
+        "date": request.form.get("date", ""),
+        "description": request.form.get("description", "").strip(),
+    }
+    amount = _parse_amount(values["amount"])
+    iso_date = _parse_date(values["date"])
+    error = _validate_expense(amount, values["category"], iso_date, values["description"])
+    if error:
+        flash(error, "error")
+        return _render_edit_expense(id, values, today)
+
+    # update_expense() re-checks ownership, so 0 rows means the expense
+    # was removed or reassigned after the fetch above.
+    changed = update_expense(
+        id,
+        user_id,
+        float(amount),
+        values["category"],
+        iso_date,
+        values["description"] or None,
+    )
+    if changed == 0:
+        abort(404)
+
+    flash("Expense updated.", "success")
+    return redirect(url_for("profile"))
 
 
 @app.route("/expenses/<int:id>/delete")

@@ -90,6 +90,7 @@
                             <th>Description</th>
                             <th>Category</th>
                             <th class="profile-num">Amount</th>
+                            <th aria-label="Actions"></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -99,6 +100,7 @@
                             <td>{{ e.description or '—' }}</td>
                             <td><span class="profile-badge">{{ category_icon(e.category) }}{{ e.category }}</span></td>
                             <td class="profile-num">₹{{ "{:,.2f}".format(e.amount) }}</td>
+                            <td><a href="{{ url_for('edit_expense', id=e.id) }}" class="profile-edit-link">Edit</a></td>
                         </tr>
                         {% endfor %}
                     </tbody>

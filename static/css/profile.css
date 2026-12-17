@@ -177,6 +177,16 @@
     white-space: nowrap;
 }
 
+.profile-edit-link {
+    color: var(--accent);
+    font-size: 0.8rem;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.profile-edit-link:hover { text-decoration: underline; }
+
 .profile-badge {
     display: inline-block;
     padding: 2px 10px;
